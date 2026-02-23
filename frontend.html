@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Android Remote Control</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 300px;
+      background: #1a1a1a;
+      border-right: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sidebar h2 {
+      padding: 16px;
+      font-size: 18px;
+      border-bottom: 1px solid #333;
+      background: #222;
+    }
+
+    .device-info {
+      padding: 12px 16px;
+      border-bottom: 1px solid #333;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .device-info .label {
+      color: #888;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .device-info .value {
+      color: #fff;
+      font-weight: 500;
+    }
+
+    /* Nav buttons */
+    .nav-buttons {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #333;
+    }
+
+    .nav-buttons button {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #444;
+      background: #2a2a2a;
+      color: #e0e0e0;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+
+    .nav-buttons button:hover { background: #383838; }
+    .nav-buttons button:active { background: #444; }
+
+    /* Text input */
+    .text-input-section {
+      padding: 12px 16px;
+      border-bottom: 1px solid #333;
+    }
+
+    .text-input-section label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #888;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .text-input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .text-input-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid #444;
+      background: #2a2a2a;
+      color: #e0e0e0;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .text-input-row input:focus { border-color: #5b9aff; }
+
+    .text-input-row button {
+      padding: 8px 14px;
+      border: 1px solid #5b9aff;
+      background: #2a3a5a;
+      color: #5b9aff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .text-input-row button:hover { background: #334a6a; }
+
+    /* Key buttons */
+    .key-buttons {
+      padding: 12px 16px;
+      border-bottom: 1px solid #333;
+    }
+
+    .key-buttons label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #888;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .key-grid button {
+      padding: 8px;
+      border: 1px solid #444;
+      background: #2a2a2a;
+      color: #e0e0e0;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.15s;
+    }
+
+    .key-grid button:hover { background: #383838; }
+    .key-grid button:active { background: #444; }
+
+    /* Apps section */
+    .apps-section {
+      padding: 12px 16px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .apps-section label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #888;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .app-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      background: #2a2a2a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+
+    .app-item .app-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .app-item button {
+      margin-left: 6px;
+      padding: 4px 8px;
+      border: 1px solid #444;
+      background: #333;
+      color: #aaa;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .app-item button:hover { background: #444; color: #fff; }
+
+    .app-item button.launch { border-color: #4a9; color: #4a9; }
+    .app-item button.stop { border-color: #c55; color: #c55; }
+
+    /* Screen area */
+    .screen-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+
+    .stream-controls {
+      margin-bottom: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stream-controls button {
+      padding: 8px 18px;
+      border: 1px solid #5b9aff;
+      background: #2a3a5a;
+      color: #5b9aff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .stream-controls button:hover { background: #334a6a; }
+
+    .stream-controls button.stop-btn {
+      border-color: #c55;
+      background: #4a2a2a;
+      color: #c55;
+    }
+
+    .stream-controls button.stop-btn:hover { background: #5a3333; }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #555;
+    }
+
+    .status-indicator.live { background: #4c4; animation: pulse 1.5s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .screen-wrapper {
+      position: relative;
+      border: 2px solid #333;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      cursor: crosshair;
+      max-height: calc(100vh - 100px);
+    }
+
+    .screen-wrapper canvas {
+      display: block;
+      max-height: calc(100vh - 100px);
+      width: auto;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .touch-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Touch feedback */
+    .touch-ripple {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border: 2px solid rgba(91, 154, 255, 0.8);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      animation: ripple 0.5s ease-out forwards;
+    }
+
+    @keyframes ripple {
+      0% { width: 10px; height: 10px; opacity: 1; }
+      100% { width: 40px; height: 40px; opacity: 0; }
+    }
+
+    /* Coordinates display */
+    .coords {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.7);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #aaa;
+      pointer-events: none;
+    }
+
+    .app-filter {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #444;
+      background: #2a2a2a;
+      color: #e0e0e0;
+      border-radius: 6px;
+      font-size: 12px;
+      outline: none;
+      margin-bottom: 8px;
+    }
+
+    .app-filter:focus { border-color: #5b9aff; }
+
+    /* Facebook post section */
+    .fb-section {
+      padding: 12px 16px;
+      border-bottom: 1px solid #333;
+    }
+
+    .fb-section label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #888;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .fb-section textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #444;
+      background: #2a2a2a;
+      color: #e0e0e0;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .fb-section textarea:focus { border-color: #5b9aff; }
+
+    .fb-section input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #444;
+      background: #2a2a2a;
+      color: #e0e0e0;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      margin-top: 8px;
+    }
+
+    .fb-section input[type="text"]:focus { border-color: #5b9aff; }
+
+    .fb-post-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid #1877f2;
+      background: #1877f2;
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: background 0.15s;
+    }
+
+    .fb-post-btn:hover { background: #166fe5; }
+    .fb-post-btn:active { background: #1262c6; }
+    .fb-post-btn:disabled {
+      background: #333;
+      border-color: #444;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    .fb-status {
+      margin-top: 8px;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      display: none;
+    }
+
+    .fb-status.success {
+      display: block;
+      background: #1a3a1a;
+      border: 1px solid #2d5a2d;
+      color: #6fbf6f;
+    }
+
+    .fb-status.error {
+      display: block;
+      background: #3a1a1a;
+      border: 1px solid #5a2d2d;
+      color: #bf6f6f;
+    }
+
+    .fb-status.loading {
+      display: block;
+      background: #1a2a3a;
+      border: 1px solid #2d4a5a;
+      color: #6f9fbf;
+    }
+
+    .fb-image-preview {
+      margin-top: 8px;
+      max-width: 100%;
+      max-height: 120px;
+      border-radius: 6px;
+      border: 1px solid #333;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Android Remote</h2>
+
+    <div class="device-info" id="device-info">
+      <div><span class="label">Status</span><br><span class="value" id="device-status">Connecting...</span></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button onclick="sendNav('back')">Back</button>
+      <button onclick="sendNav('home')">Home</button>
+      <button onclick="sendNav('recents')">Recents</button>
+    </div>
+
+    <div class="text-input-section">
+      <label>Type Text</label>
+      <div class="text-input-row">
+        <input type="text" id="text-input" placeholder="Type here..." />
+        <button onclick="sendText()">Send</button>
+      </div>
+    </div>
+
+    <div class="key-buttons">
+      <label>Quick Keys</label>
+      <div class="key-grid">
+        <button onclick="sendKey(66)">Enter</button>
+        <button onclick="sendKey(67)">Delete</button>
+        <button onclick="sendKey(61)">Tab</button>
+        <button onclick="sendKey(24)">Vol +</button>
+        <button onclick="sendKey(25)">Vol -</button>
+        <button onclick="sendKey(26)">Power</button>
+        <button onclick="sendKey(19)">Up</button>
+        <button onclick="sendKey(20)">Down</button>
+        <button onclick="sendKey(21)">Left</button>
+        <button onclick="sendKey(22)">Right</button>
+        <button onclick="sendKey(111)">Esc</button>
+        <button onclick="sendKey(84)">Search</button>
+      </div>
+    </div>
+
+    <div class="fb-section">
+      <label>Facebook Post</label>
+      <textarea id="fb-text" placeholder="What's on your mind?"></textarea>
+      <input type="text" id="fb-image-url" placeholder="Image URL (optional)" oninput="previewFbImage()" />
+      <img class="fb-image-preview" id="fb-image-preview" alt="Preview" />
+      <button class="fb-post-btn" id="fb-post-btn" onclick="submitFbPost()">Post to Facebook</button>
+      <div class="fb-status" id="fb-status"></div>
+    </div>
+
+    <div class="apps-section">
+      <label>Installed Apps</label>
+      <input type="text" class="app-filter" id="app-filter" placeholder="Filter apps..." oninput="filterApps()" />
+      <div class="app-list" id="app-list">
+        <div style="color:#666; font-size:12px;">Click "Load Apps" to list</div>
+      </div>
+      <button style="margin-top:8px; padding:6px 12px; border:1px solid #444; background:#2a2a2a; color:#e0e0e0; border-radius:6px; cursor:pointer; font-size:12px; width:100%;" onclick="loadApps()">Load Apps</button>
+    </div>
+  </div>
+
+  <div class="screen-area">
+    <div class="stream-controls">
+      <div class="status-indicator" id="status-dot"></div>
+      <span id="stream-status" style="font-size:13px; color:#888;">Disconnected</span>
+      <button onclick="startStream()">Start Stream</button>
+      <button class="stop-btn" onclick="stopStream()">Stop</button>
+      <button onclick="singleScreenshot()">Screenshot</button>
+    </div>
+
+    <div class="screen-wrapper" id="screen-wrapper">
+      <canvas id="screen-canvas" width="720" height="1600"></canvas>
+      <div class="touch-overlay" id="touch-overlay"></div>
+      <div class="coords" id="coords">---, ---</div>
+    </div>
+  </div>
+
+  <script>
+    // --- Cached DOM references ---
+    const $canvas = document.getElementById('screen-canvas');
+    const $ctx = $canvas.getContext('2d');
+    const $overlay = document.getElementById('touch-overlay');
+    const $coords = document.getElementById('coords');
+    const $statusDot = document.getElementById('status-dot');
+    const $streamStatus = document.getElementById('stream-status');
+    const $textInput = document.getElementById('text-input');
+    const $appFilter = document.getElementById('app-filter');
+    const $appList = document.getElementById('app-list');
+    const $fbText = document.getElementById('fb-text');
+    const $fbImageUrl = document.getElementById('fb-image-url');
+    const $fbPreview = document.getElementById('fb-image-preview');
+    const $fbBtn = document.getElementById('fb-post-btn');
+    const $fbStatus = document.getElementById('fb-status');
+    const $deviceInfo = document.getElementById('device-info');
+
+    // State
+    let ws = null;
+    let deviceWidth = 1220;
+    let deviceHeight = 2712;
+    let allApps = [];
+    let touchStartX = 0, touchStartY = 0;
+    let touchStartTime = 0;
+    let isDragging = false;
+
+    // FPS tracking
+    let frameCount = 0;
+    let lastFpsTime = performance.now();
+    let currentFps = 0;
+
+    // --- H.264 NAL unit parser ---
+    // Accumulates incoming H.264 Annex B data and splits on start codes (00 00 00 01)
+    class H264Parser {
+      constructor() {
+        this.buffer = new Uint8Array(0);
+        this.sps = null;  // cached SPS NAL body (without start code)
+        this.pps = null;  // cached PPS NAL body (without start code)
+      }
+
+      // Append new data and extract complete NAL units (returned as body only, no start code)
+      parse(data) {
+        // Concatenate with existing buffer
+        const combined = new Uint8Array(this.buffer.length + data.byteLength);
+        combined.set(this.buffer, 0);
+        combined.set(new Uint8Array(data), this.buffer.length);
+
+        const nalUnits = [];  // each is { type, body } where body has no start code
+        const startPositions = [];
+
+        // Find all 4-byte start codes (00 00 00 01)
+        for (let i = 0; i <= combined.length - 4; i++) {
+          if (combined[i] === 0 && combined[i+1] === 0 && combined[i+2] === 0 && combined[i+3] === 1) {
+            startPositions.push(i);
+          }
+        }
+
+        // Extract NAL units between start codes
+        for (let j = 0; j < startPositions.length - 1; j++) {
+          const bodyStart = startPositions[j] + 4;
+          const bodyEnd = startPositions[j + 1];
+          const body = combined.slice(bodyStart, bodyEnd);
+          if (body.length > 0) {
+            const nalType = body[0] & 0x1f;
+            nalUnits.push({ type: nalType, body });
+          }
+        }
+
+        // Keep the last incomplete NAL in the buffer (from last start code onward)
+        if (startPositions.length > 0) {
+          this.buffer = combined.slice(startPositions[startPositions.length - 1]);
+        } else {
+          this.buffer = combined;
+        }
+
+        // Process and cache SPS/PPS
+        for (const nal of nalUnits) {
+          if (nal.type === 7) this.sps = nal.body;  // SPS
+          if (nal.type === 8) this.pps = nal.body;  // PPS
+        }
+
+        return nalUnits;
+      }
+
+      // Build avcC decoder configuration record from SPS+PPS
+      buildAvcC() {
+        if (!this.sps || !this.pps) return null;
+        const sps = this.sps;
+        const pps = this.pps;
+
+        // avcC format:
+        // configurationVersion = 1
+        // AVCProfileIndication = sps[1]
+        // profile_compatibility = sps[2]
+        // AVCLevelIndication = sps[3]
+        // lengthSizeMinusOne = 3 (4-byte length) | 0xFC = 0xFF
+        // numOfSequenceParameterSets = 1 | 0xE0 = 0xE1
+        // sequenceParameterSetLength (2 bytes, big-endian)
+        // sequenceParameterSetNALUnit
+        // numOfPictureParameterSets = 1
+        // pictureParameterSetLength (2 bytes, big-endian)
+        // pictureParameterSetNALUnit
+        const size = 11 + sps.length + pps.length;
+        const buf = new Uint8Array(size);
+        let i = 0;
+        buf[i++] = 1;          // configurationVersion
+        buf[i++] = sps[1];     // profile
+        buf[i++] = sps[2];     // compatibility
+        buf[i++] = sps[3];     // level
+        buf[i++] = 0xff;       // lengthSizeMinusOne = 3 (4 bytes) | reserved
+        buf[i++] = 0xe1;       // numSPS = 1 | reserved
+        buf[i++] = (sps.length >> 8) & 0xff;  // SPS length high
+        buf[i++] = sps.length & 0xff;          // SPS length low
+        buf.set(sps, i); i += sps.length;
+        buf[i++] = 1;          // numPPS
+        buf[i++] = (pps.length >> 8) & 0xff;  // PPS length high
+        buf[i++] = pps.length & 0xff;          // PPS length low
+        buf.set(pps, i);
+        return buf;
+      }
+
+      // Convert NAL body to avcC format (4-byte length prefix instead of start code)
+      toAvcC(nalBody) {
+        const len = nalBody.length;
+        const buf = new Uint8Array(4 + len);
+        buf[0] = (len >> 24) & 0xff;
+        buf[1] = (len >> 16) & 0xff;
+        buf[2] = (len >> 8) & 0xff;
+        buf[3] = len & 0xff;
+        buf.set(nalBody, 4);
+        return buf;
+      }
+
+      reset() {
+        this.buffer = new Uint8Array(0);
+        this.sps = null;
+        this.pps = null;
+      }
+    }
+
+    // --- WebCodecs Video Decoder ---
+    let decoder = null;
+    let decoderConfigured = false;
+    const h264Parser = new H264Parser();
+    let tsCounter = 0; // monotonic timestamp counter
+
+    function initDecoder() {
+      if (decoder) {
+        try { decoder.close(); } catch(e) {}
+      }
+      decoderConfigured = false;
+      h264Parser.reset();
+      tsCounter = 0;
+
+      decoder = new VideoDecoder({
+        output(frame) {
+          // Resize canvas if needed
+          if ($canvas.width !== frame.displayWidth || $canvas.height !== frame.displayHeight) {
+            $canvas.width = frame.displayWidth;
+            $canvas.height = frame.displayHeight;
+          }
+          $ctx.drawImage(frame, 0, 0);
+          frame.close();
+
+          // FPS counter
+          frameCount++;
+          const now = performance.now();
+          if (now - lastFpsTime >= 1000) {
+            currentFps = frameCount;
+            frameCount = 0;
+            lastFpsTime = now;
+            $streamStatus.textContent = `Live (${currentFps} FPS)`;
+          }
+        },
+        error(e) {
+          console.error('VideoDecoder error:', e);
+        },
+      });
+    }
+
+    function processH264Data(data) {
+      const nalUnits = h264Parser.parse(data);
+
+      for (const nal of nalUnits) {
+        // Skip SPS (7) and PPS (8) -- used for configuration only
+        if (nal.type === 7 || nal.type === 8) continue;
+
+        // Configure decoder when we have SPS+PPS and receive first IDR (5)
+        if (!decoderConfigured && nal.type === 5 && h264Parser.sps && h264Parser.pps) {
+          const avcC = h264Parser.buildAvcC();
+          if (!avcC) continue;
+
+          // Build codec string from SPS bytes
+          const sps = h264Parser.sps;
+          const codecStr = 'avc1.' +
+            sps[1].toString(16).padStart(2, '0') +
+            sps[2].toString(16).padStart(2, '0') +
+            sps[3].toString(16).padStart(2, '0');
+
+          decoder.configure({
+            codec: codecStr,
+            description: avcC,
+            optimizeForLatency: true,
+          });
+          decoderConfigured = true;
+        }
+
+        if (!decoderConfigured) continue;
+
+        // Determine if this is a keyframe (IDR = type 5)
+        const isKey = nal.type === 5;
+
+        // Convert to avcC format (4-byte length prefix)
+        const avcCData = h264Parser.toAvcC(nal.body);
+
+        try {
+          decoder.decode(new EncodedVideoChunk({
+            type: isKey ? 'key' : 'delta',
+            timestamp: tsCounter++ * (1000000 / 25), // ~25fps, microseconds
+            data: avcCData,
+          }));
+        } catch (e) {
+          console.warn('Decode error:', e);
+        }
+      }
+    }
+
+    // --- API helpers ---
+    async function api(path, method = 'GET', body = null) {
+      const opts = { method };
+      if (body) {
+        opts.headers = { 'Content-Type': 'application/json' };
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(`/api/${path}`, opts);
+      return res.json();
+    }
+
+    // --- Device info ---
+    async function loadDeviceInfo() {
+      try {
+        const info = await api('device');
+        deviceWidth = info.screenWidth;
+        deviceHeight = info.screenHeight;
+        $deviceInfo.innerHTML = `
+          <div><span class="label">Model</span><br><span class="value">${info.model}</span></div>
+          <div><span class="label">Serial</span><br><span class="value">${info.serial}</span></div>
+          <div><span class="label">Screen</span><br><span class="value">${info.screenWidth} x ${info.screenHeight}</span></div>
+          <div><span class="label">Battery</span><br><span class="value">${info.battery}%</span></div>
+        `;
+      } catch (e) {
+        $deviceInfo.innerHTML = '<div><span class="label">Status</span><br><span class="value">Error: ' + e.message + '</span></div>';
+      }
+    }
+
+    // --- Navigation ---
+    async function sendNav(action) {
+      await api(action, 'POST');
+    }
+
+    // --- Text input ---
+    async function sendText() {
+      const text = $textInput.value;
+      if (!text) return;
+      await api('type', 'POST', { text });
+      $textInput.value = '';
+    }
+
+    $textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendText();
+    });
+
+    // --- Key events ---
+    async function sendKey(key) {
+      await api('key', 'POST', { key });
+    }
+
+    // --- Apps ---
+    async function loadApps() {
+      const data = await api('apps');
+      allApps = data.packages || [];
+      renderApps(allApps);
+    }
+
+    function renderApps(apps) {
+      if (!apps.length) {
+        $appList.innerHTML = '<div style="color:#666; font-size:12px;">No apps found</div>';
+        return;
+      }
+      $appList.innerHTML = apps.map(pkg => `
+        <div class="app-item">
+          <span class="app-name" title="${pkg}">${pkg}</span>
+          <button class="launch" onclick="launchApp('${pkg}')">Open</button>
+          <button class="stop" onclick="stopApp('${pkg}')">Stop</button>
+        </div>
+      `).join('');
+    }
+
+    function filterApps() {
+      const q = $appFilter.value.toLowerCase();
+      renderApps(allApps.filter(p => p.toLowerCase().includes(q)));
+    }
+
+    async function launchApp(pkg) {
+      await api('launch', 'POST', { package: pkg });
+    }
+
+    async function stopApp(pkg) {
+      await api('stop', 'POST', { package: pkg });
+    }
+
+    // --- Screenshot (PNG fallback, draws to canvas) ---
+    async function singleScreenshot() {
+      try {
+        const res = await fetch(`/api/screenshot?t=${Date.now()}`);
+        const blob = await res.blob();
+        const img = new Image();
+        img.onload = () => {
+          $canvas.width = img.width;
+          $canvas.height = img.height;
+          $ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(img.src);
+        };
+        img.src = URL.createObjectURL(blob);
+      } catch (e) {
+        console.error('Screenshot failed:', e);
+      }
+    }
+
+    // --- WebSocket streaming with H.264 ---
+    let reconnectTimer = null;
+
+    function connectWs() {
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.binaryType = 'arraybuffer';
+
+      ws.onopen = () => {
+        $statusDot.classList.add('live');
+        $streamStatus.textContent = 'Live';
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        initDecoder();
+        ws.send('start');
+      };
+
+      ws.onmessage = (event) => {
+        // H.264 Annex B data -- parse and decode
+        processH264Data(event.data);
+      };
+
+      ws.onclose = () => {
+        $statusDot.classList.remove('live');
+        $streamStatus.textContent = 'Disconnected';
+        // Auto-reconnect after 2s
+        reconnectTimer = setTimeout(() => connectWs(), 2000);
+      };
+
+      ws.onerror = () => {
+        $streamStatus.textContent = 'Error';
+      };
+    }
+
+    function startStream() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        initDecoder();
+        ws.send('start');
+        return;
+      }
+      connectWs();
+    }
+
+    function stopStream() {
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send('stop');
+      }
+      $statusDot.classList.remove('live');
+      $streamStatus.textContent = 'Stopped';
+    }
+
+    // --- Touch handling (using canvas dimensions) ---
+    function getDeviceCoords(e) {
+      const rect = $canvas.getBoundingClientRect();
+      const scaleX = deviceWidth / rect.width;
+      const scaleY = deviceHeight / rect.height;
+      return {
+        x: Math.round((e.clientX - rect.left) * scaleX),
+        y: Math.round((e.clientY - rect.top) * scaleY),
+      };
+    }
+
+    function showRipple(clientX, clientY) {
+      const rect = $overlay.getBoundingClientRect();
+      const ripple = document.createElement('div');
+      ripple.className = 'touch-ripple';
+      ripple.style.left = (clientX - rect.left) + 'px';
+      ripple.style.top = (clientY - rect.top) + 'px';
+      $overlay.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 500);
+    }
+
+    $overlay.addEventListener('mousedown', (e) => {
+      const coords = getDeviceCoords(e);
+      touchStartX = coords.x;
+      touchStartY = coords.y;
+      touchStartTime = Date.now();
+      isDragging = true;
+      e.preventDefault();
+    });
+
+    $overlay.addEventListener('mousemove', (e) => {
+      const coords = getDeviceCoords(e);
+      $coords.textContent = `${coords.x}, ${coords.y}`;
+    });
+
+    $overlay.addEventListener('mouseup', async (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+
+      const coords = getDeviceCoords(e);
+      const dx = coords.x - touchStartX;
+      const dy = coords.y - touchStartY;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const elapsed = Date.now() - touchStartTime;
+
+      showRipple(e.clientX, e.clientY);
+
+      if (dist < 20) {
+        if (elapsed > 500) {
+          await api('longpress', 'POST', { x: touchStartX, y: touchStartY, duration: elapsed });
+        } else {
+          await api('tap', 'POST', { x: coords.x, y: coords.y });
+        }
+      } else {
+        const duration = Math.max(100, Math.min(elapsed, 2000));
+        await api('swipe', 'POST', {
+          x1: touchStartX, y1: touchStartY,
+          x2: coords.x, y2: coords.y,
+          duration
+        });
+      }
+    });
+
+    $overlay.addEventListener('mouseleave', () => {
+      isDragging = false;
+    });
+
+    // Keyboard passthrough (when not typing in form fields)
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+      const keyMap = {
+        'Backspace': 67,
+        'Enter': 66,
+        'Escape': 111,
+        'ArrowUp': 19,
+        'ArrowDown': 20,
+        'ArrowLeft': 21,
+        'ArrowRight': 22,
+        'Tab': 61,
+        'Home': 3,
+      };
+
+      if (keyMap[e.key]) {
+        e.preventDefault();
+        sendKey(keyMap[e.key]);
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        api('type', 'POST', { text: e.key });
+      }
+    });
+
+    // --- Facebook Post ---
+    function previewFbImage() {
+      const url = $fbImageUrl.value.trim();
+      if (url) {
+        $fbPreview.src = url;
+        $fbPreview.style.display = 'block';
+        $fbPreview.onerror = () => { $fbPreview.style.display = 'none'; };
+      } else {
+        $fbPreview.style.display = 'none';
+      }
+    }
+
+    function setFbStatus(msg, type) {
+      $fbStatus.textContent = msg;
+      $fbStatus.className = 'fb-status ' + type;
+    }
+
+    async function submitFbPost() {
+      const text = $fbText.value.trim();
+      const imageUrl = $fbImageUrl.value.trim();
+
+      if (!text) {
+        setFbStatus('Post text is required.', 'error');
+        return;
+      }
+
+      $fbBtn.disabled = true;
+      $fbBtn.textContent = 'Posting...';
+      setFbStatus('Downloading image and automating Facebook... This may take 30-60 seconds.', 'loading');
+
+      try {
+        const body = { text };
+        if (imageUrl) body.imageUrl = imageUrl;
+
+        const res = await fetch('/api/facebook/post', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          setFbStatus(data.message, 'success');
+          $fbText.value = '';
+          $fbImageUrl.value = '';
+          $fbPreview.style.display = 'none';
+        } else {
+          setFbStatus(`Failed: ${data.message} (step: ${data.step || 'unknown'})`, 'error');
+        }
+      } catch (e) {
+        setFbStatus('Request failed: ' + e.message, 'error');
+      } finally {
+        $fbBtn.disabled = false;
+        $fbBtn.textContent = 'Post to Facebook';
+      }
+    }
+
+    // Init
+    loadDeviceInfo();
+    singleScreenshot();
+  </script>
+</body>
+</html>
